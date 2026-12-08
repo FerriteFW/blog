@@ -4,9 +4,60 @@
   <subtitle>News from Ferrite, free radio firmware with its source public.</subtitle>
   <link href="https://blog.ferritefw.dev/feed.xml" rel="self"/>
   <link href="https://blog.ferritefw.dev/"/>
-  <updated>2026-11-24T00:00:00Z</updated>
+  <updated>2026-12-08T00:00:00Z</updated>
   <id>https://blog.ferritefw.dev/</id>
   <author><name>Alex Harvey</name></author>
+  <entry>
+    <title>Ferrite is your firmware</title>
+    <link href="https://blog.ferritefw.dev/your-firmware/"/>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/your-firmware/</id>
+    <summary>14,500 downloads in three weeks, 132 issues from people who aren&#39;t me, and a Discord that answers questions before I wake up. A thank-you, and how this project actually works.</summary>
+    <content type="html">&lt;p&gt;Three weeks ago Ferrite went public. Since then it has been downloaded about 14,500 times, people who aren&#39;t me
+have opened 132 issues, and there have been ten releases. I&#39;m one guy with a soldering iron and a couple of test
+radios. That pace isn&#39;t me. It&#39;s you.&lt;/p&gt;
+&lt;h2&gt;Who&#39;s in the room&lt;/h2&gt;
+&lt;p&gt;The &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt; is at 815 members and the Facebook group at 536. In both, someone posts a question
+at 2 a.m. my time, and by the time I get my coffee somebody else has answered it. Correctly, most of the time.
+(I check.)&lt;/p&gt;
+&lt;p&gt;On GitHub, 80 of those 132 issues are closed, most of them fixed. Every one started with someone writing down what
+they saw, which version they were on, and how to make it happen again. That last part is gold: a bug I can
+reproduce on my bench is usually fixed that evening.&lt;/p&gt;
+&lt;p&gt;Take the HF click. Tuning on HF clicked the speaker on every step. One of you spent your own evenings narrowing it
+down until it pointed at the cause: the speaker amplifier switching off and on for every retune. The fix took an
+evening because the hard part was already done.&lt;/p&gt;
+&lt;h2&gt;Issues first&lt;/h2&gt;
+&lt;p&gt;People offer code, and I love that. But I&#39;ll usually ask for an issue with the fix in it, not a pull request.
+Ferrite&#39;s manual is also its spec, with a decision log, thousands of tests and a pile of notes about what this
+hardware will and won&#39;t do. A fix made without that can be right and still fight something else. Put it in an
+issue and I build it in with the rest; it gets in faster, and you get the credit.&lt;/p&gt;
+&lt;h2&gt;Your ideas&lt;/h2&gt;
+&lt;p&gt;The Colour theme (one colour on black, in a colour you pick) was someone&#39;s issue. So was the taller waterfall on the
+band scope, and the European ACARS frequencies.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/home-ultraviolet.webp&quot; alt=&quot;Home in the Colour theme, Ultraviolet&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;Not every idea makes it in, or not right away. More modes will come, but each one costs memory and flash, and the
+radio doesn&#39;t have much of either. And ease of use is the most important thing, so a feature has to fit without
+making the radio harder to use. Some good ideas wait their turn. (A few never will: someone asked for firmware
+updates over APRS. That one is cursed.)&lt;/p&gt;
+&lt;h2&gt;Free, and it stays that way&lt;/h2&gt;
+&lt;p&gt;Ferrite is free, with its source public. A few of you asked how to chip in for test gear, so there&#39;s now a
+&lt;a href=&quot;https://buymeacoffee.com/infamy&quot;&gt;Buy Me a Coffee&lt;/a&gt; page. I&#39;ll say it here the way I said it on the Discord:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Don&#39;t feel like you have to donate.&lt;/li&gt;
+&lt;li&gt;Every donation is appreciated, and goes into test gear and test radios.&lt;/li&gt;
+&lt;li&gt;If you can&#39;t afford to, know that I appreciate just the thought. A good bug report, a fix, or helping someone
+else out, wherever that happens, matters just as much.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;It also won&#39;t vanish if I get hit by a bus (or just get busy). Ferrite has a steward who can step in, with a second
+on the way, and if the project is ever archived my code in it moves to the MIT licence so anyone can carry on. The
+&lt;a href=&quot;https://github.com/FerriteFW/ferrite-website/blob/main/STEWARDS.md&quot;&gt;stewards file&lt;/a&gt; has the details.&lt;/p&gt;
+&lt;h2&gt;Thank you&lt;/h2&gt;
+&lt;p&gt;To everyone who tested a build, filed an issue, answered someone else&#39;s question or sent a fix: thank you. Ferrite
+is your firmware. I just get to write most of the code.&lt;/p&gt;
+&lt;p&gt;New here? &lt;a href=&quot;https://ferritefw.dev/download/&quot;&gt;Download it&lt;/a&gt;, come say hi on the &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt;, and if
+something breaks, &lt;a href=&quot;https://github.com/FerriteFW/ferrite/issues&quot;&gt;open an issue&lt;/a&gt;. I&#39;ll see it.&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>QRM by design: how we torture-test Ferrite</title>
     <link href="https://blog.ferritefw.dev/qrm-by-design/"/>

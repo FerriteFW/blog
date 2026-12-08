@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferrite is your firmware · Ferrite</title>
+<meta name="description" content="14,500 downloads in three weeks, 132 issues from people who aren&#39;t me, and a Discord that answers questions before I wake up. A thank-you, and how this project actually works.">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="Ferrite is your firmware">
+<meta property="og:description" content="14,500 downloads in three weeks, 132 issues from people who aren&#39;t me, and a Discord that answers questions before I wake up. A thank-you, and how this project actually works.">
+<meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="Ferrite blog" href="https://blog.ferritefw.dev/feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="https://ferritefw.dev/"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <circle cx="60" cy="60" r="38" fill="none" stroke="#9AA3AE" stroke-width="16"/>
+  <g stroke="#4DA3FF" stroke-width="5" stroke-linecap="round">
+    <line x1="43.0" y1="77.0" x2="23.2" y2="96.8"/><line x1="38.1" y1="69.8" x2="12.6" y2="81.3"/>
+    <line x1="36.0" y1="61.4" x2="8.1" y2="63.1"/><line x1="37.1" y1="52.9" x2="10.4" y2="44.5"/>
+    <line x1="41.1" y1="45.2" x2="19.1" y2="27.9"/><line x1="47.6" y1="39.5" x2="33.1" y2="15.5"/>
+    <line x1="55.7" y1="36.4" x2="50.6" y2="8.9"/><line x1="64.3" y1="36.4" x2="69.4" y2="8.9"/>
+    <line x1="72.4" y1="39.5" x2="86.9" y2="15.5"/><line x1="78.9" y1="45.2" x2="100.9" y2="27.9"/>
+    <line x1="82.9" y1="52.9" x2="109.6" y2="44.5"/><line x1="84.0" y1="61.4" x2="111.9" y2="63.1"/>
+    <line x1="81.9" y1="69.8" x2="107.4" y2="81.3"/><line x1="77.0" y1="77.0" x2="96.8" y2="96.8"/>
+  </g>
+</svg>
+<span>Ferrite</span></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="https://ferritefw.dev/features/">Features</a></li>
+        <li><a href="https://ferritefw.dev/watch/">Watch</a></li>
+        <li><a href="https://ferritefw.dev/download/">Download</a></li>
+        <li><a href="https://ferritefw.dev/manual/">Manual</a></li>
+        <li><a href="https://ferritefw.dev/bench/">Bench</a></li>
+        <li><a href="https://blog.ferritefw.dev/" aria-current="page">Blog</a></li>
+      </ul>
+      <ul class="nav-out">
+        <li><a href="https://console.ferritefw.dev">Console</a></li>
+        <li><a href="https://discord.gg/fYygBVD2Kx">Discord</a></li>
+        <li><a href="https://github.com/FerriteFW/ferrite">Source</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="wrap column post">
+  <p class="meta"><a href="https://blog.ferritefw.dev/">Blog</a> · By Alex Harvey, VA7IF · <time datetime="2026-12-08">December 8, 2026</time></p>
+  <h1>Ferrite is your firmware</h1>
+  <p class="lead" style="margin-top:16px">14,500 downloads in three weeks, 132 issues from people who aren&#39;t me, and a Discord that answers questions before I wake up. A thank-you, and how this project actually works.</p>
+  <div class="prose">
+<p>Three weeks ago Ferrite went public. Since then it has been downloaded about 14,500 times, people who aren't me
+have opened 132 issues, and there have been ten releases. I'm one guy with a soldering iron and a couple of test
+radios. That pace isn't me. It's you.</p>
+<h2>Who's in the room</h2>
+<p>The <a href="https://discord.gg/fYygBVD2Kx">Discord</a> is at 815 members and the Facebook group at 536. In both, someone posts a question
+at 2 a.m. my time, and by the time I get my coffee somebody else has answered it. Correctly, most of the time.
+(I check.)</p>
+<p>On GitHub, 80 of those 132 issues are closed, most of them fixed. Every one started with someone writing down what
+they saw, which version they were on, and how to make it happen again. That last part is gold: a bug I can
+reproduce on my bench is usually fixed that evening.</p>
+<p>Take the HF click. Tuning on HF clicked the speaker on every step. One of you spent your own evenings narrowing it
+down until it pointed at the cause: the speaker amplifier switching off and on for every retune. The fix took an
+evening because the hard part was already done.</p>
+<h2>Issues first</h2>
+<p>People offer code, and I love that. But I'll usually ask for an issue with the fix in it, not a pull request.
+Ferrite's manual is also its spec, with a decision log, thousands of tests and a pile of notes about what this
+hardware will and won't do. A fix made without that can be right and still fight something else. Put it in an
+issue and I build it in with the rest; it gets in faster, and you get the credit.</p>
+<h2>Your ideas</h2>
+<p>The Colour theme (one colour on black, in a colour you pick) was someone's issue. So was the taller waterfall on the
+band scope, and the European ACARS frequencies.</p>
+<p><img src="https://ferritefw.dev/img/blog/home-ultraviolet.webp" alt="Home in the Colour theme, Ultraviolet"></p>
+<p>Not every idea makes it in, or not right away. More modes will come, but each one costs memory and flash, and the
+radio doesn't have much of either. And ease of use is the most important thing, so a feature has to fit without
+making the radio harder to use. Some good ideas wait their turn. (A few never will: someone asked for firmware
+updates over APRS. That one is cursed.)</p>
+<h2>Free, and it stays that way</h2>
+<p>Ferrite is free, with its source public. A few of you asked how to chip in for test gear, so there's now a
+<a href="https://buymeacoffee.com/infamy">Buy Me a Coffee</a> page. I'll say it here the way I said it on the Discord:</p>
+<ol>
+<li>Don't feel like you have to donate.</li>
+<li>Every donation is appreciated, and goes into test gear and test radios.</li>
+<li>If you can't afford to, know that I appreciate just the thought. A good bug report, a fix, or helping someone
+else out, wherever that happens, matters just as much.</li>
+</ol>
+<p>It also won't vanish if I get hit by a bus (or just get busy). Ferrite has a steward who can step in, with a second
+on the way, and if the project is ever archived my code in it moves to the MIT licence so anyone can carry on. The
+<a href="https://github.com/FerriteFW/ferrite-website/blob/main/STEWARDS.md">stewards file</a> has the details.</p>
+<h2>Thank you</h2>
+<p>To everyone who tested a build, filed an issue, answered someone else's question or sent a fix: thank you. Ferrite
+is your firmware. I just get to write most of the code.</p>
+<p>New here? <a href="https://ferritefw.dev/download/">Download it</a>, come say hi on the <a href="https://discord.gg/fYygBVD2Kx">Discord</a>, and if
+something breaks, <a href="https://github.com/FerriteFW/ferrite/issues">open an issue</a>. I'll see it.</p>
+
+  </div>
+  <p class="post-foot">Questions or comments: the <a href="https://discord.gg/fYygBVD2Kx">Ferrite Discord</a>. New posts by
+    <a href="https://blog.ferritefw.dev/feed.xml">feed</a>.</p>
+</article>
+
+</main>
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand brand-small" href="https://ferritefw.dev/"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <circle cx="60" cy="60" r="38" fill="none" stroke="#9AA3AE" stroke-width="16"/>
+  <g stroke="#4DA3FF" stroke-width="5" stroke-linecap="round">
+    <line x1="43.0" y1="77.0" x2="23.2" y2="96.8"/><line x1="38.1" y1="69.8" x2="12.6" y2="81.3"/>
+    <line x1="36.0" y1="61.4" x2="8.1" y2="63.1"/><line x1="37.1" y1="52.9" x2="10.4" y2="44.5"/>
+    <line x1="41.1" y1="45.2" x2="19.1" y2="27.9"/><line x1="47.6" y1="39.5" x2="33.1" y2="15.5"/>
+    <line x1="55.7" y1="36.4" x2="50.6" y2="8.9"/><line x1="64.3" y1="36.4" x2="69.4" y2="8.9"/>
+    <line x1="72.4" y1="39.5" x2="86.9" y2="15.5"/><line x1="78.9" y1="45.2" x2="100.9" y2="27.9"/>
+    <line x1="82.9" y1="52.9" x2="109.6" y2="44.5"/><line x1="84.0" y1="61.4" x2="111.9" y2="63.1"/>
+    <line x1="81.9" y1="69.8" x2="107.4" y2="81.3"/><line x1="77.0" y1="77.0" x2="96.8" y2="96.8"/>
+  </g>
+</svg>
+<span>Ferrite</span></a>
+      <p>Free radio firmware, with its source public, under the
+        <a href="https://ferritefw.dev/licence/">PolyForm Noncommercial License 1.0.0</a>
+        (<a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">full text</a>). Copyright 2026 Alex Harvey.</p>
+      <p class="foot-coffee"><a href="https://buymeacoffee.com/infamy"><img src="https://ferritefw.dev/img/bmc-button.png"
+        width="160" height="45" alt="Buy me a coffee"></a></p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="https://discord.gg/fYygBVD2Kx">Discord</a>: help and questions</li>
+      <li><a href="https://github.com/FerriteFW/ferrite">Source</a>: the code, free and public</li>
+      <li><a href="https://ferritefw.dev/dev/">Developers</a>: building, the link protocol, file formats</li>
+      <li><a href="https://ferritefw.dev/bench/">Bench &amp; support the project</a></li>
+      <li><a href="https://blog.ferritefw.dev/feed.xml">Blog feed</a></li>
+      <li><a href="https://www.radtels.com/products/radtel-rt-950-pro-27mhz-tx-rx-10w-walkie-talkie-am-fm-usb-lsb-cw-receive-gps-aprs-wireless-bluetooth-phone-programming-noaa-two-way-radio?ref=FERRITEFW&amp;variant=44669996794064" rel="sponsored">Radtel RT-950 Pro</a>: the radio</li>
+    </ul>
+  </div>
+  <div class="wrap fine"><p>An independent project, not made by or affiliated with Radtel. · Visits are counted
+    with <a href="https://www.goatcounter.com">GoatCounter</a>: no cookies, nothing personal kept. ·
+    <span class="ca"><svg class="flag" viewBox="0 0 9600 4800" width="32" height="16" role="img" aria-label="Canada"><path fill="#8a929c" d="M2400 0h4800v4800H2400z"/><path fill="#3d444d" d="M0 0h2400v4800H0zM7200 0h2400v4800H7200z"/><path fill="#3d444d" d="M4890 4430l-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/></svg> Made in Canada</span></p></div>
+</footer>
+<script>window.goatcounter = { path: function (p) { return location.host + p } }</script>
+<script data-goatcounter="https://ferritefw.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
