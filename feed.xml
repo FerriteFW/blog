@@ -1,0 +1,476 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-CA">
+  <title>Ferrite blog</title>
+  <subtitle>News from Ferrite, free radio firmware with its source public.</subtitle>
+  <link href="https://blog.ferritefw.dev/feed.xml" rel="self"/>
+  <link href="https://blog.ferritefw.dev/"/>
+  <updated>2026-12-27T00:00:00Z</updated>
+  <id>https://blog.ferritefw.dev/</id>
+  <author><name>Alex Harvey</name></author>
+  <entry>
+    <title>Why Ferrite won&#39;t be getting DMR or P25</title>
+    <link href="https://blog.ferritefw.dev/no-dmr-p25/"/>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/no-dmr-p25/</id>
+    <summary>Short version: the codec isn&#39;t ours to ship, and the radio throws away the part of the audio digital voice needs. I got it working on the bench anyway. It was horrible.</summary>
+    <content type="html">&lt;p&gt;I get asked about DMR and P25 a lot. Like, a lot. The &lt;a href=&quot;https://www.radtels.com/products/radtel-rt-950-pro-27mhz-tx-rx-10w-walkie-talkie-am-fm-usb-lsb-cw-receive-gps-aprs-wireless-bluetooth-phone-programming-noaa-two-way-radio?ref=FERRITEFW&amp;amp;variant=44669996794064&quot;&gt;RT-950 Pro&lt;/a&gt; has two receivers and a
+decent processor, so it seems like it should be able to do it.&lt;/p&gt;
+&lt;p&gt;There are two problems, and either one would kill it by itself.&lt;/p&gt;
+&lt;h2&gt;The codec&lt;/h2&gt;
+&lt;p&gt;The voice in DMR and P25 isn&#39;t audio. It&#39;s squashed by a vocoder down to a few thousand bits a second. Your voice
+gets turned into a description (pitch, tone, that sort of thing) about fifty times a second, and the radio at the
+other end rebuilds something that sounds like you out of that.&lt;/p&gt;
+&lt;p&gt;DMR uses AMBE+2. P25 Phase 1 uses IMBE. Both belong to DVSI, and they sell licences for them, as chips or as
+software.&lt;/p&gt;
+&lt;p&gt;Yes, there are open versions floating around. Whether you can legally use them depends on where you live, and I&#39;m
+not a lawyer. Ferrite is free, the source is public, and it gets downloaded all over the world. I&#39;m not putting
+something with a legal question mark over it in there. And the licensed version means a closed blob in firmware
+where the whole point is you can read every line, plus paying per radio for something I give away. No thanks.&lt;/p&gt;
+&lt;p&gt;So even if the audio was perfect, there&#39;s nothing I can use to turn the bits back into a voice.&lt;/p&gt;
+&lt;h2&gt;The audio&lt;/h2&gt;
+&lt;p&gt;This one surprised me, and it&#39;s bloody terrible.&lt;/p&gt;
+&lt;p&gt;DMR and P25 Phase 1 use 4FSK. The transmitter jumps between four frequencies, one per symbol, 4,800 times a
+second. The radio&#39;s FM receiver turns those into four audio levels, and the processor reads the levels back as
+bits. If the same symbol comes up a few times in a row, the level just sits there. In audio terms that&#39;s a really
+low frequency, basically DC.&lt;/p&gt;
+&lt;p&gt;And this radio throws the low end away. Somewhere between the receiver chip (a BK4829) and the processor there&#39;s a
+capacitor on the board that cuts it. I measured every audio path the chip has, with every one of the chip&#39;s own
+filters turned off, and it&#39;s the same on all of them: 23 dB down at 100 Hz, 11 dB down at 200 Hz. There&#39;s no
+register for it. It&#39;s hardware.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/dmr-lowend.webp&quot; alt=&quot;The 4FSK signal&#39;s spectrum against the radio&#39;s measured audio response, with the cut low end shaded&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;Think of a porch light on a motion sensor. Walk up and it comes on. Stand still for a bit and it decides nobody&#39;s
+there and goes dark. The radio&#39;s audio works the same way: it passes movement, and anything that holds still fades
+out. Voice doesn&#39;t care, because voice never holds still. 4FSK does, all the time. A &amp;quot;+3&amp;quot; that sits for a few
+symbols fades toward the middle and ends up looking like a &amp;quot;+1&amp;quot;.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/dmr-drain.webp&quot; alt=&quot;A simulated signal holding +3 and −3: out of the radio, each held level fades back to the middle&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;Here&#39;s what that looks like for real. Same 30 symbols, sent from an SDR on the bench. Top is what went out. Middle
+is what came out of the radio: 11 of the 30 read wrong. Over the whole test a normal decoder got about a quarter of
+the bits wrong, and zero voice frames came through intact. Zero.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/dmr-air-vs-audio.webp&quot; alt=&quot;The same burst on the air, out of the radio&#39;s plain audio with wrong symbols ringed, and with the flip trick&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;The bottom one in that picture is the trick. It works. It&#39;s also awful.&lt;/p&gt;
+&lt;h2&gt;The trick&lt;/h2&gt;
+&lt;p&gt;If the light only sees movement, never stand still. Dance nonstop so the sensor always sees you, and have
+someone on the other side subtract the dancing.&lt;/p&gt;
+&lt;p&gt;The BK4829 has a register bit that flips its audio output upside down. So I flipped it. Thousands of times a
+second. That pushes the whole signal up the spectrum, way above where the capacitor cuts. Then the processor flips
+every sample back the same way, and you get the original audio back, low end included.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/dmr-flip.webp&quot; alt=&quot;Three spectra: the signal through the board, pushed up to 4–8 kHz by flipping, and flipped back down intact&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;With it flipping 6,000 to 8,000 times a second, the audio measured flat from 50 Hz to 5 kHz. Eye diagrams (every
+symbol laid on top of each other; four clean levels look like open eyes) went from mush to this:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/dmr-eyes.webp&quot; alt=&quot;Eye diagrams of the voice test: plain audio is a blur, flipped there are four clean levels&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;DMR-style voice came through with 95 to 100% of frames intact. Big caveats: I did the decoding on a PC, not the
+radio, and it&#39;s DMR-&lt;em&gt;style&lt;/em&gt; (real error correction and sync, my own packing), so an actual DMR radio couldn&#39;t
+read it.&lt;/p&gt;
+&lt;h2&gt;Why it&#39;s awful&lt;/h2&gt;
+&lt;p&gt;The only way to flip that bit is to write a register over the chip&#39;s serial bus. Doing that thousands of times a
+second meant having the DMA shove nearly a million words a second down the bus, locked to the audio sampling.
+While that&#39;s running:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Both receivers share that bus, so it&#39;s gone. No dual watch, no scanning, no Battery Save, no squelch, no signal
+meter. You&#39;re dancing in the only hallway in the house, and nobody else gets past.&lt;/li&gt;
+&lt;li&gt;I got signal readings working by pausing it for a tenth of a millisecond, 20 times a second, and starting it
+again on exactly the same beat. It still costs a few voice frames.&lt;/li&gt;
+&lt;li&gt;The audio comes back 6 to 7.5 dB quieter. 7.5 dB is like the other station turning their 5 W handheld down to under 1 W. It&#39;s more than one
+S-unit, and on a clear line of sight it&#39;s close to halving how far away you can hear them. That&#39;s the
+difference between hearing a far-off repeater and not.&lt;/li&gt;
+&lt;li&gt;Flipping that bit that fast isn&#39;t in any datasheet. The next batch of chips could do something different.&lt;/li&gt;
+&lt;li&gt;It&#39;s fragile as hell. Two of the bugs I chased were one microsecond off, and that was enough for it to drift and
+fall apart a few seconds later.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;So the radio pretty much stops being a radio while it runs. And after all that, you still hit the codec problem.&lt;/p&gt;
+&lt;details class=&quot;more&quot;&gt;
+&lt;summary&gt;&lt;span&gt;&lt;strong&gt;Technical details&lt;/strong&gt;&lt;br /&gt;The registers, timings and numbers, for anyone who wants to pick this up&lt;/span&gt;&lt;/summary&gt;
+&lt;p&gt;If you want to have a go at this yourself, or do it better, here&#39;s everything we poked at. Register meanings are
+what we worked out on the bench, not from a datasheet, so treat them that way.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;The hardware.&lt;/strong&gt; Two BK4829s, an AT32F403A at 120 MHz. The receive audio comes off the BK4829&#39;s AF output, through
+the board, into ADC1 channel 2 (PA2), sampled at 48 kHz. The chips sit on a bit-banged three-wire bus: SCK on PE10,
+data on PE11, chip select on PE8 (chip 0) and PE15 (chip 1). A write is 24 bits, MSB first: a 0 (write), the 7-bit
+register number, then 16 bits of data. The chip latches on SCK&#39;s rising edge, and 1 µs half-clocks were fine.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Receive registers we used:&lt;/strong&gt;&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Register&lt;/th&gt;
+&lt;th&gt;Value&lt;/th&gt;
+&lt;th&gt;What it does&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_2B&lt;/td&gt;
+&lt;td&gt;0x0700&lt;/td&gt;
+&lt;td&gt;Bits 10:8 turn off the chip&#39;s receive high-pass, low-pass and de-emphasis&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_43&lt;/td&gt;
+&lt;td&gt;0x4008&lt;/td&gt;
+&lt;td&gt;Receive filter bandwidth for the digital tests&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_47&lt;/td&gt;
+&lt;td&gt;0x6142&lt;/td&gt;
+&lt;td&gt;Normal audio route (route 1 in bits 11:8)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_47&lt;/td&gt;
+&lt;td&gt;0x6B42&lt;/td&gt;
+&lt;td&gt;Route 0xB: undocumented, flat; top end −1.8 dB at 3.15 kHz, −5.3 dB at 4 kHz&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_47&lt;/td&gt;
+&lt;td&gt;0x4B42&lt;/td&gt;
+&lt;td&gt;Route 0xB with bit 13 cleared: audio output inverted. This is the flip&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_48&lt;/td&gt;
+&lt;td&gt;0xB1FB / 0xB2BB&lt;/td&gt;
+&lt;td&gt;Less AF DAC gain, so the flat route doesn&#39;t clip the ADC&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;REG_67&lt;/td&gt;
+&lt;td&gt;(read)&lt;/td&gt;
+&lt;td&gt;RSSI, read during the pauses&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;REG_47 bits 11:8 pick the route: 1 is normal, 9 bypasses the chip&#39;s filters, 0xB and 0xC are also flat and not
+documented anywhere we could find, and 4 and 5 turn the chip into a downconverter (the received signal shifted
+into audio instead of demodulated). Bits 15, 14 and 12 mute the output.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Things that didn&#39;t help:&lt;/strong&gt; REG_7E bits 2:0 (a DC filter setting), swept through every value, made no difference
+to the low end. REG_1C at 0x0F80 instead of 0x07C0 made it worse. So the cut is on the board.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;The board&#39;s low end&lt;/strong&gt; (route 0xB, every filter in the chip off, relative to 1 kHz):&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Hz&lt;/th&gt;
+&lt;th&gt;50&lt;/th&gt;
+&lt;th&gt;100&lt;/th&gt;
+&lt;th&gt;200&lt;/th&gt;
+&lt;th&gt;500&lt;/th&gt;
+&lt;th&gt;1,000&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Plain&lt;/td&gt;
+&lt;td&gt;−34 dB&lt;/td&gt;
+&lt;td&gt;−23 dB&lt;/td&gt;
+&lt;td&gt;−11 dB&lt;/td&gt;
+&lt;td&gt;−2.4 dB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Flipped and flipped back&lt;/td&gt;
+&lt;td&gt;+1.4 dB&lt;/td&gt;
+&lt;td&gt;−0.2 dB&lt;/td&gt;
+&lt;td&gt;−0.2 dB&lt;/td&gt;
+&lt;td&gt;−0.2 dB&lt;/td&gt;
+&lt;td&gt;0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;&lt;strong&gt;How the flip runs:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;TMR1 ticks at 960 kHz (120 MHz ÷ 125). Each tick fires a DMA request on DMA1 channel 5 (TMR1_UP in the fixed
+map), which copies one 32-bit word from a circular buffer into GPIOE&#39;s set/clear register (0x40011810).&lt;/li&gt;
+&lt;li&gt;The buffer is two REG_47 writes, 0x6B42 then 0x4B42, each 51 words long: select low, then for each of the 24 bits
+a word with SCK low and the data bit and a word with SCK high, then SCK low, select high. That&#39;s 53 µs a write.&lt;/li&gt;
+&lt;li&gt;Each write is padded to half a flip period: 120 words for a 4 kHz flip, 80 for 6 kHz, 60 for 8 kHz. 960 kHz was
+picked so each of those is a whole number of the ADC&#39;s samples (12, 8 or 6 a period), so the processor can flip
+back by sample position.&lt;/li&gt;
+&lt;li&gt;Flipping back: keep a running average &lt;code&gt;m&lt;/code&gt; of the audio, and on the second half of each period replace a sample
+&lt;code&gt;s&lt;/code&gt; with &lt;code&gt;2m − s&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;The flip&#39;s phase against the ADC is random at start-up, so it&#39;s found from the signal: add up the energy each
+possible phase would give, decay by 0.98 a block, lock when the same phase leads for 8 half-blocks with twice the
+energy of the worst, and only let go if it drops to a tenth.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Reading the chip while it flips:&lt;/strong&gt; stop the DMA in the second half&#39;s padding (never in the middle of a write),
+switch off TMR1&#39;s DMA request too, do the read, then turn the DMA back on exactly a whole number of buffer passes
+later so the flip stays on the same beat. The longest pause was 101 µs, 20 times a second. Two traps we fell into:
+restarting one word early (a 1 µs slip per pause adds up to a broken lock in seconds), and a DMA request left
+pending from before the pause that fired the moment the DMA came back on. Also keep interrupts-off stretches short:
+around 100 µs with interrupts off lost bytes on the radio&#39;s serial link.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;What it cost:&lt;/strong&gt; about 1.7 KB of flash, about 1 KB of RAM (the buffer), no CPU we could measure. The audio comes
+back 6 to 7.5 dB quieter at 8 kHz, because only the fundamental of a square wave lands back in the audio band; 6 kHz
+gets about 1.7 dB of that back.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;The test signal:&lt;/strong&gt; 4FSK at 4,800 symbols a second, root-raised-cosine filtered (rolloff 0.2), outer symbols at
+±1,944 Hz, DMR&#39;s dibit-to-level mapping, three voice frames per burst around DMR&#39;s voice sync word
+(0x755FD7DF75F7), sent from a bladeRF at about −77 dBm.&lt;/p&gt;
+&lt;/details&gt;
+&lt;h2&gt;What&#39;s left&lt;/h2&gt;
+&lt;p&gt;It wasn&#39;t a waste. I know now the problem is the board, not the chip. And the test setup (an SDR sending known
+data, eye diagrams, scoring every frame) is going to be handy for other stuff.&lt;/p&gt;
+&lt;p&gt;Transmitting digital voice is its own problem too: on a stock radio the processor can&#39;t hear the mic. That&#39;s for
+another post.&lt;/p&gt;
+&lt;p&gt;So no DMR and no P25. If you need them, buy a radio that&#39;s built for it, with a licensed codec chip inside. I&#39;d
+rather spend Ferrite&#39;s flash on stuff it can actually do well. The &lt;a href=&quot;https://ferritefw.dev/features/&quot;&gt;features&lt;/a&gt; page
+has what&#39;s there now, and come argue about what&#39;s next in the &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Either way, Ferrite will never get caught dancing in the hallway to Nickelback.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>Ferrite is your firmware</title>
+    <link href="https://blog.ferritefw.dev/your-firmware/"/>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/your-firmware/</id>
+    <summary>14,500 downloads in three weeks, 132 issues from people who aren&#39;t me, and a Discord that answers questions before I wake up. A thank-you, and how this project actually works.</summary>
+    <content type="html">&lt;p&gt;Three weeks ago Ferrite went public. Since then it has been downloaded about 14,500 times, people who aren&#39;t me
+have opened 132 issues, and there have been ten releases. I&#39;m one guy with a soldering iron and a couple of test
+radios. That pace isn&#39;t me. It&#39;s you.&lt;/p&gt;
+&lt;h2&gt;Who&#39;s in the room&lt;/h2&gt;
+&lt;p&gt;The &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt; is at 815 members and the Facebook group at 536. In both, someone posts a question
+at 2 a.m. my time, and by the time I get my coffee somebody else has answered it. Correctly, most of the time.
+(I check.)&lt;/p&gt;
+&lt;p&gt;On GitHub, 80 of those 132 issues are closed, most of them fixed. Every one started with someone writing down what
+they saw, which version they were on, and how to make it happen again. That last part is gold: a bug I can
+reproduce on my bench is usually fixed that evening.&lt;/p&gt;
+&lt;p&gt;Take the HF click. Tuning on HF clicked the speaker on every step. One of you spent your own evenings narrowing it
+down until it pointed at the cause: the speaker amplifier switching off and on for every retune. The fix took an
+evening because the hard part was already done.&lt;/p&gt;
+&lt;h2&gt;Issues first&lt;/h2&gt;
+&lt;p&gt;People offer code, and I love that. But I&#39;ll usually ask for an issue with the fix in it, not a pull request.
+Ferrite&#39;s manual is also its spec, with a decision log, thousands of tests and a pile of notes about what this
+hardware will and won&#39;t do. A fix made without that can be right and still fight something else. Put it in an
+issue and I build it in with the rest; it gets in faster, and you get the credit.&lt;/p&gt;
+&lt;h2&gt;Your ideas&lt;/h2&gt;
+&lt;p&gt;The Colour theme (one colour on black, in a colour you pick) was someone&#39;s issue. So was the taller waterfall on the
+band scope, and the European ACARS frequencies.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ferritefw.dev/img/blog/home-ultraviolet.webp&quot; alt=&quot;Home in the Colour theme, Ultraviolet&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;Not every idea makes it in, or not right away. More modes will come, but each one costs memory and flash, and the
+radio doesn&#39;t have much of either. And ease of use is the most important thing, so a feature has to fit without
+making the radio harder to use. Some good ideas wait their turn. (A few never will: someone asked for firmware
+updates over APRS. That one is cursed.)&lt;/p&gt;
+&lt;h2&gt;Free, and it stays that way&lt;/h2&gt;
+&lt;p&gt;Ferrite is free, with its source public. A few of you asked how to chip in for test gear, so there&#39;s now a
+&lt;a href=&quot;https://buymeacoffee.com/infamy&quot;&gt;Buy Me a Coffee&lt;/a&gt; page. I&#39;ll say it here the way I said it on the Discord:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Don&#39;t feel like you have to donate.&lt;/li&gt;
+&lt;li&gt;Every donation is appreciated, and goes into test gear and test radios.&lt;/li&gt;
+&lt;li&gt;If you can&#39;t afford to, know that I appreciate just the thought. A good bug report, a fix, or helping someone
+else out, wherever that happens, matters just as much.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;It also won&#39;t vanish if I get hit by a bus (or just get busy). Ferrite has a steward who can step in, with a second
+on the way, and if the project is ever archived my code in it moves to the MIT licence so anyone can carry on. The
+&lt;a href=&quot;https://github.com/FerriteFW/ferrite-website/blob/main/STEWARDS.md&quot;&gt;stewards file&lt;/a&gt; has the details.&lt;/p&gt;
+&lt;h2&gt;Thank you&lt;/h2&gt;
+&lt;p&gt;To everyone who tested a build, filed an issue, answered someone else&#39;s question or sent a fix: thank you. Ferrite
+is your firmware. I just get to write most of the code.&lt;/p&gt;
+&lt;p&gt;New here? &lt;a href=&quot;https://ferritefw.dev/download/&quot;&gt;Download it&lt;/a&gt;, come say hi on the &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt;, and if
+something breaks, &lt;a href=&quot;https://github.com/FerriteFW/ferrite/issues&quot;&gt;open an issue&lt;/a&gt;. I&#39;ll see it.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>QRM by design: how we torture-test Ferrite</title>
+    <link href="https://blog.ferritefw.dev/qrm-by-design/"/>
+    <updated>2026-11-24T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/qrm-by-design/</id>
+    <summary>Thousands of tests, a monkey pressing keys at random, an SDR on the bench listening to every key-up, and a build report with every build. Here&#39;s how we test Ferrite, and why it lets us ship fast.</summary>
+    <content type="html">&lt;p&gt;A handheld radio has a keypad, a knob, two push-to-talk buttons and a power switch. You&#39;d think you could test that
+by hand on a Sunday afternoon.&lt;/p&gt;
+&lt;p&gt;You can&#39;t. Ferrite runs two receivers, three slots, scanning, APRS, satellites and a link to the PC, all at once.
+The bug that bites is never &amp;quot;press MENU&amp;quot;. It&#39;s &amp;quot;press MENU while slot B is scanning, an APRS packet lands and the
+battery-low warning fires.&amp;quot;&lt;/p&gt;
+&lt;p&gt;Hams call interference QRM: the stuff that gets in the way of the signal you want. This post is about the QRM we
+make on purpose, so the radio has seen the worst of it before it gets to you.&lt;/p&gt;
+&lt;h2&gt;Thousands of tests, every change&lt;/h2&gt;
+&lt;p&gt;Almost all of Ferrite (screens, menus, scanner, decoders, channel store) is plain Rust that doesn&#39;t know it&#39;s on a
+radio, so it runs on a laptop in about 30 seconds. On top of that sit tests for the chip drivers, and a simulator
+suite that runs the real UI on a PC, presses keys, turns the knob and reads back the screen.&lt;/p&gt;
+&lt;p&gt;Every feature in the manual is a numbered rule (&amp;quot;SCAN-6: stopping a scan retunes the slot to where it shows&amp;quot;), and
+every rule needs a test that names it or an entry in the radio test plan. A script counts the rules with neither,
+and the answer has to be zero. Many tests end with a &amp;quot;golden&amp;quot; screenshot compared pixel for pixel, so a label that
+moves two pixels fails until someone looks and approves it.&lt;/p&gt;
+&lt;h2&gt;The monkey&lt;/h2&gt;
+&lt;p&gt;Normal tests check what we thought of. The monkey checks what we didn&#39;t.&lt;/p&gt;
+&lt;p&gt;It&#39;s a long, seeded random session: keys, holds and the knob, PTT at odd moments, squelch opening on random
+slots, scans hitting carriers, APRS messages, the battery dropping, the power switch, settings changed from the
+terminal. After every step it checks what must always be true: nothing panics, the radio is in the mode the screen
+asked for, no text is cut off. Every eighth step it redraws the screen from scratch and compares.&lt;/p&gt;
+&lt;p&gt;It found five messages clipped in odd states and four screens that left stale pixels behind. One needed broadcast
+FM to retune a slot while another slot was transmitting. Nobody finds that by hand. When the monkey trips, it
+shrinks hundreds of random steps down to the shortest sequence that still fails, so the fix starts with a short
+repro.&lt;/p&gt;
+&lt;p&gt;Anything that arrives from outside gets fuzzed the same way: APRS packets, AX.25 and FX.25 frames, KISS, and the
+link Console and Bluetooth talk over. Console&#39;s fuzz tests sent the radio a channel at power level 3 (there are
+three, numbered from 0), a zone whose priority channel was past the end of the list, and a GPS position north of
+the North Pole. The radio accepted all three. It doesn&#39;t any more.&lt;/p&gt;
+&lt;h2&gt;The SDR on the bench&lt;/h2&gt;
+&lt;p&gt;Tests on a PC can tell you the radio &lt;em&gt;asked&lt;/em&gt; for 146.520 with a 100.0 Hz tone. They can&#39;t tell you what came out of
+the antenna. For that, a software-defined radio (SDR: a receiver that&#39;s mostly software on a computer) sits on the
+bench next to the test radio, listening.&lt;/p&gt;
+&lt;p&gt;The test radio runs with Dry TX on: the power amplifier held at zero, so a &amp;quot;transmission&amp;quot; only reaches the SDR a
+hand&#39;s width away. One command, &lt;code&gt;bench.py&lt;/code&gt;, sets the radio up over the cable, keys it remotely, records, measures,
+and puts everything back, even when something fails halfway. It checks:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Frequency and deviation&lt;/strong&gt; on VHF and UHF, wide and narrow.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Every CTCSS tone&lt;/strong&gt; (the sub-audible tones repeaters listen for) within 0.2 Hz, and &lt;strong&gt;every DCS code&lt;/strong&gt;, normal
+and inverted, never decoded as the other.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Refusals:&lt;/strong&gt; it tries to key at 43 frequencies on the edges and in the gaps of the band plan. Every one must be
+refused, with the right reason, and nothing on the air.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remote push-to-talk:&lt;/strong&gt; stop the keepalives and the carrier must drop within 2.5 seconds.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The bench is paranoid on purpose. Before every key-up it checks the build is a dry one, the frequency is an approved
+test frequency and power is low. It rations its own air time: five seconds at most, a rest twice as long, never
+more than a quarter of any five minutes. It&#39;s a test bench, not a jammer.&lt;/p&gt;
+&lt;p&gt;Receive gets tested from the other direction. A bladeRF (an SDR that can also transmit) plays signals into the
+radio: tones and codes for the squelch, APRS packets with shorter and shorter lead-ins, data streams for bit errors.&lt;/p&gt;
+&lt;p&gt;My favourite from last week: airband channels in Europe are only 8.33 kHz apart, so we built a narrow AM mode. The
+bladeRF sent a wanted station plus a neighbour 8.33 kHz away and 20 dB louder. With the normal AM filter, the
+neighbour came out of the speaker 42 dB louder than the station we were tuned to. With the narrow filter, ours was
+34 dB on top. That one measurement decided airband&#39;s default.&lt;/p&gt;
+&lt;h2&gt;The build report&lt;/h2&gt;
+&lt;p&gt;Every build comes with a build report, and every release ships with one. It&#39;s one page: every suite&#39;s results,
+the flash and RAM used, how the image size changed since the last merge, the SPI flash map, the signature, and code
+coverage.&lt;/p&gt;
+&lt;p&gt;For the latest release (&lt;a href=&quot;https://github.com/FerriteFW/ferrite/releases/tag/v0.9.6&quot;&gt;here&#39;s its build report&lt;/a&gt;, under
+the release&#39;s files): &lt;strong&gt;2,441 tests passed, 0 failed&lt;/strong&gt;, and coverage was &lt;strong&gt;96.0 %&lt;/strong&gt;, meaning the tests ran
+63,945 of the 66,631 lines that ship on the radio.&lt;/p&gt;
+&lt;p&gt;I chase that number because the lines nobody runs are where bugs sit quietly. If a line has never run in a test,
+the first time it runs might be on your radio. But coverage only says a line &lt;em&gt;ran&lt;/em&gt;, not that it did the right thing,
+so it sits next to the rule count and the goldens, never on its own. The report also says plainly what it can&#39;t
+measure: the code that only runs on the radio&#39;s hardware. That part gets the simulator, the on-radio tests and the
+bench.&lt;/p&gt;
+&lt;h2&gt;Every bug becomes a test&lt;/h2&gt;
+&lt;p&gt;A bug isn&#39;t fixed until there&#39;s a test that fails without the fix. The monkey&#39;s shrunk steps become a named test. A
+fuzzer&#39;s bad input is saved in a folder that runs first, every time. A bug from the Discord lands with a test that
+names the rule it broke. So the suite only grows, and every bug we&#39;ve fixed is checked again on every change.&lt;/p&gt;
+&lt;p&gt;That&#39;s what lets us move fast. Ferrite shipped eleven releases in under three weeks this month and merged about a
+hundred pull requests, some deep in the scanner, the transmit path and the channel store.&lt;/p&gt;
+&lt;p&gt;I don&#39;t manage that by being careful. Careful is slow, and careful still misses things. When I change the scanner,
+a few thousand tests tell me within minutes what else I broke. Green tests and a green bench, it ships. Red, it
+doesn&#39;t, and the computer noticed, not you.&lt;/p&gt;
+&lt;h2&gt;What it doesn&#39;t catch&lt;/h2&gt;
+&lt;p&gt;Plenty. How the audio sounds, real-world RF, whether a menu makes sense to a person: none of that is a unit test.
+Some things only show up in a real car on a real repeater, which is why I carry one every day and why reports from
+the Discord matter so much.&lt;/p&gt;
+&lt;p&gt;All of it, the tests, the monkey and the bench scripts included, is in the source on
+&lt;a href=&quot;https://github.com/FerriteFW/ferrite&quot;&gt;GitHub&lt;/a&gt;. If you find something the monkey missed, tell us on the
+&lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt; or &lt;a href=&quot;https://github.com/FerriteFW/ferrite/issues&quot;&gt;open an issue&lt;/a&gt;. It&#39;ll get a rule, a fix and a test.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>Because mAh count</title>
+    <link href="https://blog.ferritefw.dev/because-mah-count/"/>
+    <updated>2026-11-17T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/because-mah-count/</id>
+    <summary>At rest, stock draws about 130 mA. Ferrite draws 18.6. Here&#39;s where the other 111 went.</summary>
+    <content type="html">&lt;p&gt;A handheld spends most of its life waiting: squelch closed, nobody talking. Sitting idle like that, the RT-950 Pro on
+stock firmware draws about 130 mA. On Ferrite it draws 18.6 mA. Same radio, same battery, about 15 hours against 107.&lt;/p&gt;
+&lt;p&gt;No single trick does that. It&#39;s a lot of small ones, and one big one I haven&#39;t seen in radio firmware before.&lt;/p&gt;
+&lt;h2&gt;The big one: 24 MHz until something needs it&lt;/h2&gt;
+&lt;p&gt;Your phone changes its processor speed all the time. Handheld radios don&#39;t: stock sets the radio&#39;s AT32F403A (an ARM
+Cortex-M4) to 120 MHz at power-on and leaves it there, decoding a packet or sitting on a dead channel at 3 a.m.&lt;/p&gt;
+&lt;p&gt;Ferrite runs it at 24 MHz at rest and goes to 120 MHz only while something asks: a key or the knob, a scan or the band
+scope, transmit, a decoder hearing a signal, a live link to Ferrite Console, audio playing. A second after the last
+request, it drops back. The rule for anything we weren&#39;t sure about was &amp;quot;if unsure, high&amp;quot;. A slow menu is annoying; a
+missed packet is a bug.&lt;/p&gt;
+&lt;p&gt;The hard part is everything hanging off the clock. Serial rates, GPS, the backlight timers and the system clock all
+divide down from it, so every driver asks for the current speed, and the clock is corrected across each switch so it
+never drifts. That one change took the resting current from 64.7 mA to 18.6, about 71 % off.&lt;/p&gt;
+&lt;h2&gt;The small ones&lt;/h2&gt;
+&lt;p&gt;The other 65 mA came from going through the board one part at a time and asking &amp;quot;does this need to be on?&amp;quot;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The keypad light dims.&lt;/strong&gt; Stock&#39;s is on or off at full brightness. Ferrite drives it with PWM (switching it on and
+off 25,000 times a second, faster than you can see) at half the screen&#39;s brightness, and turns it off with the
+screen unless you ask otherwise.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The screen controller sleeps&lt;/strong&gt; when the backlight goes dark: about 7 mA on its own.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;GPS is really off when it&#39;s off.&lt;/strong&gt; The module&#39;s power was cut, but one of the processor&#39;s pins still sat high and
+fed it through its receive line. That pin now goes quiet too.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Unused parts are unclocked:&lt;/strong&gt; serial ports, the audio timers, the broadcast receiver chip (held in reset), the
+processor&#39;s own temperature sensor (powered only for its reading every 10 seconds).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;No input pin floats.&lt;/strong&gt; A floating pin wanders and burns current; every one is pulled or parked.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The keys and knob are read less often&lt;/strong&gt; while the screen is dark, and the screen redraws live meters at most
+four times a second at rest.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Battery Save&lt;/strong&gt; naps the receive chips between checks for a signal, as stock does.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;None of these is dramatic alone. Together they halved stock&#39;s figure before the clock change.&lt;/p&gt;
+&lt;h2&gt;The numbers&lt;/h2&gt;
+&lt;p&gt;Ferrite on my black test radio, with the bench supply (a FNIRSI DPS-150P at 7.6 V) counting the charge itself over
+15 minutes a run: squelch closed on a quiet channel, screen dark, GPS and Bluetooth off.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Firmware&lt;/th&gt;
+&lt;th&gt;At rest&lt;/th&gt;
+&lt;th&gt;On a 2000 mAh pack&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Stock&lt;/td&gt;
+&lt;td&gt;about 130 mA&lt;/td&gt;
+&lt;td&gt;about 15 h&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Ferrite, clock fixed at 120 MHz&lt;/td&gt;
+&lt;td&gt;64.7 mA&lt;/td&gt;
+&lt;td&gt;31 h&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Ferrite, 24 MHz until needed&lt;/td&gt;
+&lt;td&gt;18.6 mA&lt;/td&gt;
+&lt;td&gt;107 h&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;That&#39;s the best case. A lit screen, keys and scanning cost what they cost, so real use sits above it, and we haven&#39;t
+measured typical use yet. It&#39;s all on by default; MENU 0 9 9 4 (MCU clock) pins full speed if you&#39;d rather.&lt;/p&gt;
+&lt;p&gt;Ferrite is free, with its source public. &lt;a href=&quot;https://ferritefw.dev/download/&quot;&gt;Get it here&lt;/a&gt;, and if your battery lasts longer
+than you expected, tell us on the &lt;a href=&quot;https://discord.gg/fYygBVD2Kx&quot;&gt;Discord&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>Why Ferrite is Rust(ing)</title>
+    <link href="https://blog.ferritefw.dev/why-rust/"/>
+    <updated>2026-11-15T00:00:00Z</updated>
+    <id>https://blog.ferritefw.dev/why-rust/</id>
+    <summary>Almost every radio firmware on Earth is C. Ferrite is Rust. Here&#39;s why.</summary>
+    <content type="html">&lt;p&gt;Almost every radio firmware on Earth is written in C. The chip vendors ship C. The examples are C. The forum posts from
+2011 that you end up reading at midnight are C. When you&#39;ve got 96 KB of RAM and no operating system, C is what you
+reach for without thinking.&lt;/p&gt;
+&lt;p&gt;So naturally, I wrote Ferrite in Rust.&lt;/p&gt;
+&lt;p&gt;Before you close the tab: this isn&#39;t a &amp;quot;rewrite it in Rust&amp;quot; sermon. I picked it before a single line of Ferrite
+ran on the radio, for boring, practical reasons. They just happen to be very good boring, practical reasons.&lt;/p&gt;
+&lt;h2&gt;It&#39;s a computer. With a transmitter.&lt;/h2&gt;
+&lt;p&gt;Pop the back off a Radtel RT-950 Pro and you&#39;ll find an Artery AT32F403A (a Cortex-M4 rated for 240 MHz; Ferrite
+runs it at up to 120), 96 KB of RAM, two Beken BK4829 transceiver chips and an SI4732 for broadcast and shortwave.
+That little M4 decides what frequency the transmitter keys up on, how hard, and for how long.&lt;/p&gt;
+&lt;p&gt;Most software bugs give you a crash dialog. Radio firmware bugs give you a carrier on the wrong frequency, and
+possibly a polite email from someone with a direction-finding antenna.&lt;/p&gt;
+&lt;p&gt;So I wanted the meanest compiler I could find. Rust&#39;s will flat out refuse to build a whole family of classic
+firmware bugs: memory used after it&#39;s gone, two tasks scribbling on the same thing at once, the &lt;code&gt;match&lt;/code&gt; that forgot
+a case. Every one of those is a bug I never had to hunt down.&lt;/p&gt;
+&lt;h2&gt;The bench is a time suck&lt;/h2&gt;
+&lt;p&gt;Here&#39;s the loop for radio firmware: build an image, flash it through the stock bootloader over the programming
+cable, then go test it on a real radio with a real signal. Minutes, every single time. The flash alone is about 85
+seconds of staring at a progress bar, which is exactly one cup of coffee if you don&#39;t stop to let it cool.&lt;/p&gt;
+&lt;p&gt;A bug the compiler catches costs seconds. A bug the bench catches costs another coffee. A bug the bench &lt;em&gt;doesn&#39;t&lt;/em&gt;
+catch costs a lot more than that. So a strict compiler is worth its weight in gold: it&#39;s the grumpiest code
+reviewer I&#39;ve ever had, it reviews every line, and if it compiles, a lot of things are already true.&lt;/p&gt;
+&lt;h2&gt;A third heavier, and worth it&lt;/h2&gt;
+&lt;p&gt;Before I committed to it, I ported my first C test image to Rust, feature for feature. The Rust build came out about a
+third bigger. The radio has the room, and I&#39;ll trade bytes for bugs-that-can&#39;t-happen any day.&lt;/p&gt;
+&lt;p&gt;Size still bites, though. One innocent extra branch in a drawing routine got copied into every screen that draws,
+and fixing it gave back 19,312 bytes. Nineteen thousand, three hundred and twelve bytes. For an if-statement. How
+we keep Ferrite lean is a post of its own: the Rust diet.&lt;/p&gt;
+&lt;h2&gt;Ferrite runs everywhere&lt;/h2&gt;
+&lt;p&gt;Being able to test and simulate the radio on my desk was one of the big reasons for Rust. Everything above the
+registers builds for a PC as well as for the radio, so thousands of tests run before anything gets flashed, the
+screen recordings on this site are the firmware&#39;s own drawing code, and Ferrite Console runs the radio&#39;s own code
+in your browser. More on this in a future blog post.&lt;/p&gt;
+&lt;h2&gt;Naps are free&lt;/h2&gt;
+&lt;p&gt;Under the hood it&#39;s &lt;a href=&quot;https://embassy.dev/&quot;&gt;Embassy&lt;/a&gt;, an async framework built for exactly this kind of chip. The radio,
+the screen, the keys, APRS and GPS are each a task that naps until there&#39;s work to do. And when everything&#39;s
+napping, Ferrite drops the core from 120 MHz all the way down to 24 MHz.&lt;/p&gt;
+&lt;p&gt;Sitting on a quiet channel, the stock firmware draws over 100 mA. Ferrite was built around power from the start,
+switching off everything it isn&#39;t using, and that alone gets it to 64.7 mA with the clock pinned at full speed. Let
+the core nap at 24 MHz and it&#39;s 18.6 mA. That&#39;s about 107 hours on the stock battery pack. My exact words when the
+number came in were &amp;quot;this is massive&amp;quot;, and I&#39;m sticking with them. (Fair warning: resting is the best case.
+Scanning, mashing keys and APRS bring the clock back up while they run.)&lt;/p&gt;
+&lt;h2&gt;Out now&lt;/h2&gt;
+&lt;p&gt;Ferrite 0.9 is out: free, with its source public. &lt;a href=&quot;https://ferritefw.dev/download/&quot;&gt;Get it here&lt;/a&gt;, &lt;a href=&quot;https://ferritefw.dev/features/&quot;&gt;go see what it does&lt;/a&gt;, and stick
+around here. There&#39;s a lot more bench work to write up, and some of it involves a bladeRF and questionable life
+choices.&lt;/p&gt;
+</content>
+  </entry>
+</feed>
